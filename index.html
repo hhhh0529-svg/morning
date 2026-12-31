@@ -224,14 +224,18 @@ $('ringSn').onclick=function(){quiet();snooze={at:Date.now()+3e5,n:cur}};
 $('test').onclick=function(){unlock();chime()};
 
 /* 收音機 */
-var au=$('au'),on=-1,plain=false;
+/* 舊 iPad（iOS 9 以下）不認得部分電台的 https 憑證，改成先走 http */
+var OLD=/OS [5-9]_\d/.test(navigator.userAgent),au=$('au'),on=-1,turn=0,wait=null;
+if(OLD)RADIO.unshift(['古典音樂台','http://59.120.88.155:8000/live.mp3']);
 function plainUrl(u){return u.indexOf('stream.pbs.gov.tw')>0?u.replace('https://stream.pbs.gov.tw','http://stream.pbs.gov.tw:1935'):u.replace('https:','http:')}
-function failed(){if(on<0)return;if(!plain){plain=true;au.src=plainUrl(RADIO[on][1]);au.load();au.play()}else $('rs').innerHTML='這台連不上，換一台試試'}
+function start(){var u=RADIO[on][1],p;if(OLD!==(turn===1))u=plainUrl(u);clearTimeout(wait);wait=setTimeout(failed,15000);au.src=u;au.load();p=au.play();if(p&&p['catch'])p['catch'](function(){})}
+function failed(){if(on<0)return;clearTimeout(wait);if(turn===0){turn=1;start();return}
+  $('rs').innerHTML='這裡播不出來'+(au.error?'（代碼 '+au.error.code+'）':'')+'。<a target="_blank" href="'+plainUrl(RADIO[on][1])+'">改用 Safari 播放</a>'}
 function mark(){var b=$('stations').children,i;for(i=0;i<b.length;i++)b[i].className=i===on?'on':''}
-function stopRadio(){on=-1;au.pause();au.removeAttribute('src');au.load();mark();$('rs').innerHTML='已停止'}
-function play(i){on=i;plain=false;mark();$('rs').innerHTML='連線中…';au.src=RADIO[i][1];var p=au.play();if(p&&p['catch'])p['catch'](function(){})}
-au.addEventListener('playing',function(){if(on>=0)$('rs').innerHTML='正在播放 '+RADIO[on][0]});
-au.addEventListener('error',failed);
+function stopRadio(){on=-1;clearTimeout(wait);au.pause();au.removeAttribute('src');au.load();mark();$('rs').innerHTML='已停止'}
+function play(i){on=i;turn=0;mark();$('rs').innerHTML='連線中…';start()}
+au.addEventListener('playing',function(){clearTimeout(wait);if(on>=0)$('rs').innerHTML='正在播放 '+RADIO[on][0]});
+au.addEventListener('error',function(){if(on>=0&&au.getAttribute('src'))failed()});
 $('stop').onclick=stopRadio;
 (function(){var i,b;for(i=0;i<RADIO.length;i++){b=document.createElement('button');b.appendChild(document.createTextNode(RADIO[i][0]));b.onclick=(function(n){return function(){play(n)}})(i);$('stations').appendChild(b)}})();
 

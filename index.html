@@ -39,6 +39,8 @@ li .t{display:inline-block;min-width:66px;font-variant-numeric:tabular-nums}
 .days{float:right;font-weight:600;color:#b23a1e}
 .st button{margin:0 6px 8px 0}
 .st button.on{background:#ffc93c}
+#muse{margin-top:12px;padding:10px 14px;background:#e3eefc;border-radius:12px;font-size:19px;white-space:pre-line}
+#calMsg{color:#b23a1e;font-size:16px}
 #riddleQ{font-size:23px;min-height:66px}
 #riddleA{font-size:23px;font-weight:600;color:#b23a1e;min-height:34px}
 .tabs{float:right;margin-top:-8px}
@@ -67,7 +69,7 @@ iframe{width:100%;height:210px;border:0;border-radius:10px;background:#12304a}
   </div>
   <div class="row grow">
     <div class="box"><h2 id="wxTitle">天氣</h2><div id="wx">讀取中…</div><div id="wear" class="hide"></div></div>
-    <div class="box"><h2 id="schTitle">今日日程</h2><ul id="sch"></ul></div>
+    <div class="box"><h2 id="schTitle">今日日程</h2><ul id="sch"></ul><div id="calMsg"></div><div id="muse" class="hide"></div></div>
     <div class="box"><h2>考試倒數</h2><ul id="exam"></ul><h2 style="margin-top:18px">鬧鈴</h2><ul id="alarms"></ul></div>
   </div>
   <div class="row">
@@ -85,6 +87,7 @@ iframe{width:100%;height:210px;border:0;border-radius:10px;background:#12304a}
 <div id="set" class="hide">
   <h1>設定</h1>
   <div class="muted">資料只存在這台裝置。每行寫一筆。</div>
+  <label for="fKey">行事曆密碼（12 碼，填了就自動讀 Google 行事曆）</label><input id="fKey" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="xxxx-xxxx-xxxx">
   <label for="fCity">天氣地點</label><select id="fCity"></select>
   <label for="fLeave">上學日出門時間</label><input id="fLeave" placeholder="07:20">
   <label for="fAlarm">鬧鈴（週一到週五響）</label><textarea id="fAlarm" placeholder="06:30 起床"></textarea>
@@ -150,22 +153,39 @@ function tick(){
   if(snooze&&d.getTime()>=snooze.at){x=snooze.n;snooze=null;ring(x)}
 }
 function draw(){
-  var d=new Date(),now=d.getHours()*60+d.getMinutes(),wd=d.getDay(),T=target(),l='',m,a,i,x,h,list=[],nx=false,cls,n;
+  var d=new Date(),now=d.getHours()*60+d.getMinutes(),wd=d.getDay(),T=target(),l='',m,a,i,x,h,list=[],nx=false,cls,n,k;
   if(wd>0&&wd<6&&tm(S.leave)){m=mins(S.leave)-now;if(m>0&&m<=120)l='距離出門<b>'+m+' 分鐘</b>';else if(m<=0&&m>-15)l='<b>該出門了</b>'}
   $('leave').innerHTML=l;
   a=lines(S.week[T.d.getDay()]);for(i=0;i<a.length;i++)list.push(timed(a[i]));
   a=lines(S.event);for(i=0;i<a.length;i++){x=dated(a[i]);if(x&&ymd(x.d)===ymd(T.d))list.push(timed(x.n))}
+  var C=S.key?get('mpc'):null,G=C&&C.k===S.key?C.j:null,mu='';
+  if(G)for(i=0;i<G.ev.length;i++)if(G.ev[i].d===ymd(T.d))list.push(G.ev[i]);
   list.sort(function(p,q){return p.t<q.t?-1:p.t>q.t?1:0});
   h='';for(i=0;i<list.length;i++){x=list[i];cls='';if(T.i===0&&x.t){if(mins(x.t)<now)cls='past';else if(!nx){nx=true;cls='next'}}h+='<li class="'+cls+'"><span class="t">'+x.t+'</span>'+esc(x.n)+'</li>'}
   $('schTitle').innerHTML=T.w+'日程（星期'+W.charAt(T.d.getDay())+'）';
-  $('sch').innerHTML=h||'<li class="muted">沒有行程。到「設定」加入課表或才藝班。</li>';
-  a=lines(S.exam);list=[];for(i=0;i<a.length;i++){x=dated(a[i]);if(x){n=Math.round((Date.UTC(x.d.getFullYear(),x.d.getMonth(),x.d.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);if(n>=0)list.push({n:n,s:x.n,d:x.d})}}
+  $('sch').innerHTML=h||'<li class="muted">'+(G?T.w+'沒有行程。':'沒有行程。到「設定」填行事曆密碼，或手動加入課表。')+'</li>';
+  $('calMsg').innerHTML=S.key&&calMsg||'';
+  if(G){for(k=T.i;k>=0&&!mu;k--)for(i=0;i<G.mu.length;i++)if(G.mu[i].d===ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+k)))mu+=(mu?'\n':'')+'<b>'+esc(G.mu[i].n)+'</b>'+(G.mu[i].x?'\n'+esc(G.mu[i].x):'')}
+  $('muse').className=mu?'':'hide';$('muse').innerHTML=mu?'<span class="muted">Muse 今日提醒</span>\n'+mu:'';
+  a=lines(S.exam);if(G)for(i=0;i<G.ex.length;i++)a.push(G.ex[i].d+' '+G.ex[i].n);list=[];for(i=0;i<a.length;i++){x=dated(a[i]);if(x){n=Math.round((Date.UTC(x.d.getFullYear(),x.d.getMonth(),x.d.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);if(n>=0)list.push({n:n,s:x.n,d:x.d})}}
   list.sort(function(p,q){return p.n-q.n});
   h='';for(i=0;i<list.length&&i<4;i++){x=list[i];h+='<li><span class="days">'+(x.n?x.n+' 天':'今天')+'</span>'+esc(x.s)+' <span class="muted">'+(x.d.getMonth()+1)+'/'+x.d.getDate()+'</span></li>'}
   $('exam').innerHTML=h||'<li class="muted">到「設定」加入考試日期。</li>';
   a=lines(S.alarm);h='';for(i=0;i<a.length;i++){x=timed(a[i]);h+='<li><span class="t">'+x.t+'</span>'+esc(x.n)+'</li>'}
   $('alarms').innerHTML=h||'<li class="muted">沒有鬧鈴</li>';
   wx();
+}
+
+/* Google 行事曆：由使用者自己的 Apps Script 提供，沒有密碼就沒有資料 */
+var CAL='https://script.google.com/macros/s/AKfycby3Z8wK2phhN0UhIYQB1rq7HrHdgdXM-gZ2yJ1tcGsy8JgG7VRYbWZy7UK309WAp_ND/exec',calMsg='';
+function cal(){
+  if(!S.key)return;
+  var s=document.createElement('script'),used=S.key;
+  function end(m){if(s.parentNode)s.parentNode.removeChild(s);calMsg=m;draw()}
+  window.calBack=function(j){if(used!==S.key)return;if(j&&j.ev){put('mpc',{k:used,j:j});end('')}else{put('mpc',null);end('行事曆密碼不對，請到「設定」重新輸入。')}};
+  s.onerror=function(){end('行事曆連不上，稍後會自動再試。')};
+  s.src=CAL+'?cb=calBack&key='+encodeURIComponent(used)+'&t='+Date.now();
+  document.body.appendChild(s);
 }
 
 /* 天氣：Open-Meteo，免金鑰 */
@@ -259,21 +279,23 @@ $('nextQ').onclick=function(){q=(q+1)%Q.length;rd()};
 /* 設定 */
 (function(){var h='',i,k;for(i=0;i<CITY.length;i++)h+='<option value="'+i+'">'+CITY[i][0]+'</option>';$('fCity').innerHTML=h;h='';for(k=1;k<=7;k++){i=k%7;h+='<div class="wk"><label for="w'+i+'">星期'+W.charAt(i)+'</label><textarea id="w'+i+'" placeholder="08:00 國語"></textarea><input id="c'+i+'" aria-label="星期'+W.charAt(i)+'服裝" placeholder="服裝，例如 運動服"></div>'}$('week').innerHTML=h})();
 function show(s){$('set').className=s?'':'hide';$('app').className=s?'hide':'';window.scrollTo(0,0)}
-$('openSet').onclick=function(){var i;$('fCity').value=S.city;$('fLeave').value=S.leave;$('fAlarm').value=S.alarm;$('fExam').value=S.exam;$('fEvent').value=S.event;$('fYt').value=S.yt;for(i=0;i<7;i++){$('w'+i).value=S.week[i];$('c'+i).value=S.wear[i]}$('err').innerHTML='';show(true)};
+$('openSet').onclick=function(){var i;$('fKey').value=S.key||'';$('fCity').value=S.city;$('fLeave').value=S.leave;$('fAlarm').value=S.alarm;$('fExam').value=S.exam;$('fEvent').value=S.event;$('fYt').value=S.yt;for(i=0;i<7;i++){$('w'+i).value=S.week[i];$('c'+i).value=S.wear[i]}$('err').innerHTML='';show(true)};
 $('cancel').onclick=function(){show(false)};
 $('save').onclick=function(){
-  var bad=[],a,i,N={city:+$('fCity').value,leave:$('fLeave').value.replace(/：/g,':').replace(/\s/g,''),alarm:$('fAlarm').value,exam:$('fExam').value,event:$('fEvent').value,yt:$('fYt').value,week:[],wear:[]};
+  var bad=[],a,i,N={key:$('fKey').value.toLowerCase().replace(/[^a-z0-9]/g,''),city:+$('fCity').value,leave:$('fLeave').value.replace(/：/g,':').replace(/\s/g,''),alarm:$('fAlarm').value,exam:$('fExam').value,event:$('fEvent').value,yt:$('fYt').value,week:[],wear:[]};
   for(i=0;i<7;i++){N.week.push($('w'+i).value);N.wear.push($('c'+i).value)}
+  if(N.key&&N.key.length!==12)bad.push('行事曆密碼要剛好 12 碼');
   if(N.leave){if(tm(N.leave))N.leave=tm(N.leave);else bad.push('出門時間：'+N.leave)}
   a=lines(N.alarm);for(i=0;i<a.length;i++)if(!timed(a[i]).t)bad.push('鬧鈴：'+a[i]);
   a=lines(N.exam).concat(lines(N.event));for(i=0;i<a.length;i++)if(!dated(a[i]))bad.push('日期：'+a[i]);
   if(N.yt&&!/[?&]list=[\w-]+/.test(N.yt))bad.push('播放清單連結裡要有 list=');
   if(bad.length){$('err').innerHTML='這幾行看不懂，請照格式改：<br>'+esc(bad.join('\n')).replace(/\n/g,'<br>');return}
   S=N;if(!put('mp',S)){$('err').innerHTML='這台裝置不讓網頁存資料。請關掉 Safari 的私密瀏覽再試。';return}
-  show(false);tab(false);draw();load();
+  show(false);tab(false);calMsg='';draw();load();cal();
 };
 
-rd();tab(false);tick();load();
+rd();tab(false);tick();load();cal();
+setInterval(cal,6e5);
 setInterval(tick,1000);
 setInterval(function(){load()},18e5);
 setInterval(function(){var d=new Date();if(ymd(d)!==qd){qd=ymd(d);fired={};q=(q+1)%Q.length;rd();load()}},6e4);

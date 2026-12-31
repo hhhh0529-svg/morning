@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>早晨面板</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="早晨面板">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+/* 為舊版 iPad（iOS 9 起）而寫：不使用 grid、gap、CSS 變數 */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#d9e7f0;color:#12304a;font-family:"PingFang TC","Heiti TC","Noto Sans TC","Noto Sans CJK TC",sans-serif;font-size:18px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;border-radius:10px;background:#c3d8e6;padding:8px 14px;min-height:44px;cursor:pointer;-webkit-appearance:none}
+button:focus,input:focus,textarea:focus,select:focus{outline:3px solid #1f6fa8}
+.main{background:#12304a;color:#fff}
+#app{min-height:100%;padding:10px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+.top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;background:#12304a;color:#fff;border-radius:16px;padding:8px 22px;margin:6px}
+#clock{font-size:96px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+#date{font-size:24px}
+#leave{text-align:right;font-size:20px}
+#leave b{display:block;font-size:42px;line-height:1.15;color:#ffc93c}
+.row{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.grow{-webkit-flex:1 0 auto;flex:1 0 auto}
+.box{background:#fff;border-radius:16px;padding:14px 18px;margin:6px;-webkit-flex:1 1 290px;flex:1 1 290px;min-width:0}
+h2{font-size:18px;margin:0 0 8px;color:#4a6579;font-weight:600}
+.temp{font-size:54px;line-height:1.1;font-weight:600}
+.big{font-size:22px}
+.muted{color:#4a6579;font-size:16px}
+#wear{margin-top:10px;padding:10px 14px;background:#fff1c4;border-radius:12px;font-size:20px}
+ul{list-style:none;margin:0;padding:0}
+li{padding:7px 0;border-bottom:1px solid #dde7ee;font-size:20px}
+li:last-child{border-bottom:0}
+li.past{color:#6c8292}
+li.next{font-weight:600}
+li .t{display:inline-block;min-width:66px;font-variant-numeric:tabular-nums}
+.days{float:right;font-weight:600;color:#b23a1e}
+.st button{margin:0 6px 8px 0}
+.st button.on{background:#ffc93c}
+#riddleQ{font-size:23px;min-height:66px}
+#riddleA{font-size:23px;font-weight:600;color:#b23a1e;min-height:34px}
+.tabs{float:right;margin-top:-8px}
+iframe{width:100%;height:210px;border:0;border-radius:10px;background:#12304a}
+.hide{display:none!important}
+#ring{position:fixed;top:0;left:0;right:0;bottom:0;background:#ffc93c;text-align:center;padding-top:14%;z-index:9}
+#ring div{font-size:72px;font-weight:600;margin-bottom:30px}
+#ring button{font-size:30px;padding:18px 40px;margin:8px}
+#ring .snooze{background:#fff}
+#set{max-width:860px;margin:0 auto;padding:18px}
+#set h1{font-size:28px;margin:0 0 6px}
+#set label{display:block;margin:16px 0 4px;font-weight:600}
+#set input,#set textarea,#set select{width:100%;border:1px solid #8fa9ba;border-radius:8px;background:#fff;padding:9px;font-size:18px}
+#set textarea{height:96px}
+.wk{-webkit-flex:1 1 240px;flex:1 1 240px;margin-right:12px}
+.bar{margin:20px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div><div id="clock">--:--</div></div>
+    <div><div id="date"></div><button id="snd" style="background:#ffc93c;color:#12304a;margin-top:6px">點一下，開啟鬧鈴聲</button></div>
+    <div id="leave"></div>
+    <button id="openSet" style="color:#12304a">設定</button>
+  </div>
+  <div class="row grow">
+    <div class="box"><h2 id="wxTitle">天氣</h2><div id="wx">讀取中…</div><div id="wear" class="hide"></div></div>
+    <div class="box"><h2 id="schTitle">今日日程</h2><ul id="sch"></ul></div>
+    <div class="box"><h2>考試倒數</h2><ul id="exam"></ul><h2 style="margin-top:18px">鬧鈴</h2><ul id="alarms"></ul></div>
+  </div>
+  <div class="row">
+    <div class="box">
+      <div class="tabs"><button id="tabR">收音機</button> <button id="tabY">YouTube</button></div>
+      <h2>音樂</h2>
+      <div id="radio"><div class="st" id="stations"></div><button id="stop">停止</button> <span id="rs" class="muted">選一台開始聽</span></div>
+      <div id="yt" class="hide"></div>
+      <audio id="au" preload="none"></audio>
+    </div>
+    <div class="box"><h2>腦筋急轉彎</h2><div id="riddleQ"></div><div id="riddleA"></div><button id="ans" class="main">看答案</button> <button id="nextQ">換一題</button></div>
+  </div>
+</div>
+
+<div id="set" class="hide">
+  <h1>設定</h1>
+  <div class="muted">資料只存在這台裝置。每行寫一筆。</div>
+  <label for="fCity">天氣地點</label><select id="fCity"></select>
+  <label for="fLeave">上學日出門時間</label><input id="fLeave" placeholder="07:20">
+  <label for="fAlarm">鬧鈴（週一到週五響）</label><textarea id="fAlarm" placeholder="06:30 起床"></textarea>
+  <label for="fExam">考試倒數</label><textarea id="fExam" placeholder="2027-01-14 期末評量"></textarea>
+  <label for="fEvent">特定日期的行程</label><textarea id="fEvent" placeholder="2027-01-05 09:00 戶外教學"></textarea>
+  <label>每週固定日程與服裝</label><div class="row" id="week"></div>
+  <label for="fYt">YouTube／YT Music 播放清單連結（清單須設為公開或不公開）</label><input id="fYt" placeholder="https://music.youtube.com/playlist?list=…">
+  <div id="err" style="color:#b23a1e;margin-top:12px"></div>
+  <div class="bar"><button id="save" class="main">儲存</button> <button id="cancel">取消</button> <button id="test">試聽鬧鈴</button></div>
+</div>
+
+<div id="ring" class="hide"><div id="ringT"></div><button class="main" id="ringStop">關掉</button><button class="snooze" id="ringSn">5 分鐘後再響</button></div>
+
+<script>
+(function(){
+'use strict';
+var W='日一二三四五六';
+var CITY=[['臺北市',25.04,121.56],['新北市',25.01,121.46],['基隆市',25.13,121.74],['桃園市',24.99,121.30],['新竹市',24.81,120.97],['新竹縣',24.84,121.01],['苗栗縣',24.56,120.82],['臺中市',24.15,120.67],['彰化縣',24.08,120.54],['南投縣',23.91,120.68],['雲林縣',23.71,120.54],['嘉義市',23.48,120.45],['嘉義縣',23.46,120.29],['臺南市',22.99,120.21],['高雄市',22.63,120.30],['屏東縣',22.67,120.49],['宜蘭縣',24.76,121.75],['花蓮縣',23.98,121.60],['臺東縣',22.76,121.14],['澎湖縣',23.57,119.58],['金門縣',24.43,118.32],['連江縣',26.16,119.95]];
+var RADIO=[
+['警廣交通網','https://stream.pbs.gov.tw/live/PBS/playlist.m3u8'],
+['中廣新聞網','https://n03.rcs.revma.com/78fm9wyy2tzuv'],
+['ICRT','https://n27a-eu.rcs.revma.com/nkdfurztxp3vv'],
+['中廣音樂網','https://n03.rcs.revma.com/ndk05tyy2tzuv'],
+['飛碟電台','https://n10.rcs.revma.com/em90w4aeewzuv'],
+['臺北廣播電臺','https://stream.ginnet.cloud/live0130lo-yfyo/_definst_/fm/playlist.m3u8'],
+['佳音經典音樂','https://stream.ginnet.cloud/live0119lo-p4rb/_definst_/classic/playlist.m3u8']];
+var Q=[
+['什麼東西越洗越髒？','水'],['什麼布剪不斷？','瀑布'],['什麼門永遠關不上？','球門'],['什麼車寸步難行？','風車'],
+['什麼東西別人用得比你多，卻是你的？','你的名字'],['什麼東西越擦越小？','橡皮擦'],['什麼蛋不能吃，考試還最怕拿到？','零蛋'],
+['小明從十層樓的窗戶跳下來，為什麼沒受傷？','他往屋裡跳'],['什麼東西有很多牙齒，卻不會咬人？','梳子'],
+['什麼水不能喝，愛學習的人卻有一肚子？','墨水'],['什麼路最窄？','冤家路窄'],['什麼東西有腳卻不會走路？','桌子'],
+['什麼球不能踢也不能拍？','地球'],['一年之中，哪幾個月有 28 天？','每個月都有'],['什麼瓜不能吃？','傻瓜'],
+['什麼雞沒有翅膀？','田雞'],['什麼東西打破了大家才高興？','紀錄'],['什麼船最安全？','停在港口的船'],
+['什麼人整天不回家，卻一直待在家門口？','門神'],['什麼東西往上升，就不會降下來？','年齡'],
+['什麼海沒有水？','辭海'],['什麼東西天氣越熱，爬得越高？','溫度計'],['三個人撐一把小傘，為什麼都沒淋濕？','根本沒下雨'],
+['什麼狗不會叫？','熱狗'],['什麼山和什麼海可以移動？','人山人海'],['什麼東西用左手拿得到，右手卻永遠拿不到？','右手'],
+['數字 3 在路上走，累了怎麼辦？','翻個身，變成 ω 躺著睡'],['什麼東西晚上才生出尾巴？','流星'],
+['什麼帽子不能戴？','螺絲帽'],['什麼東西越生氣就越大？','脾氣'],['什麼樣的河裡沒有水？','地圖上的河'],
+['冰塊變成水最快的方法是什麼？','把「冰」字的兩點去掉']];
+
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function p2(n){return (n<10?'0':'')+n}
+function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function lines(s){var a=(s||'').split('\n'),r=[],i,t;for(i=0;i<a.length;i++){t=a[i].replace(/：/g,':').replace(/　/g,' ').replace(/^\s+|\s+$/g,'');if(t)r.push(t)}return r}
+function tm(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m&&+m[1]<24&&+m[2]<60?p2(+m[1])+':'+m[2]:null}
+function timed(s){var m=/^(\d{1,2}:\d{2})\s*(.*)$/.exec(s),t=m&&tm(m[1]);return t?{t:t,n:m[2]}:{t:'',n:s}}
+function dated(s){var m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\s*(.*)$/.exec(s),d;if(!m)return null;d=new Date(+m[1],m[2]-1,+m[3]);if(d.getMonth()!==m[2]-1||d.getDate()!==+m[3])return null;return {d:d,n:m[4]}}
+function mins(t){return t.substr(0,2)*60+ +t.substr(3,2)}
+
+var S=get('mp')||{city:0,leave:'07:20',alarm:'06:30 起床\n07:00 吃早餐\n07:15 穿鞋、背書包',exam:'',event:'',week:['','','','','','',''],wear:['','','','','','',''],yt:''};
+var last='',fired={},snooze=null;
+
+/* 下午三點後改看明天，方便前一晚準備 */
+function target(){var d=new Date(),n=d.getHours()>=15;return {d:new Date(d.getFullYear(),d.getMonth(),d.getDate()+(n?1:0)),i:n?1:0,w:n?'明天':'今天'}}
+
+function tick(){
+  var d=new Date(),t=p2(d.getHours())+':'+p2(d.getMinutes()),wd=d.getDay(),school=wd>0&&wd<6,a,i,x,k;
+  if(t!==last){last=t;$('clock').innerHTML=t;$('date').innerHTML=(d.getMonth()+1)+' 月 '+d.getDate()+' 日　星期'+W.charAt(wd);draw()}
+  if(school){a=lines(S.alarm);for(i=0;i<a.length;i++){x=timed(a[i]);k=ymd(d)+x.t+x.n;if(x.t===t&&!fired[k]){fired[k]=1;ring(x.t+' '+x.n)}}}
+  if(snooze&&d.getTime()>=snooze.at){x=snooze.n;snooze=null;ring(x)}
+}
+function draw(){
+  var d=new Date(),now=d.getHours()*60+d.getMinutes(),wd=d.getDay(),T=target(),l='',m,a,i,x,h,list=[],nx=false,cls,n;
+  if(wd>0&&wd<6&&tm(S.leave)){m=mins(S.leave)-now;if(m>0&&m<=120)l='距離出門<b>'+m+' 分鐘</b>';else if(m<=0&&m>-15)l='<b>該出門了</b>'}
+  $('leave').innerHTML=l;
+  a=lines(S.week[T.d.getDay()]);for(i=0;i<a.length;i++)list.push(timed(a[i]));
+  a=lines(S.event);for(i=0;i<a.length;i++){x=dated(a[i]);if(x&&ymd(x.d)===ymd(T.d))list.push(timed(x.n))}
+  list.sort(function(p,q){return p.t<q.t?-1:p.t>q.t?1:0});
+  h='';for(i=0;i<list.length;i++){x=list[i];cls='';if(T.i===0&&x.t){if(mins(x.t)<now)cls='past';else if(!nx){nx=true;cls='next'}}h+='<li class="'+cls+'"><span class="t">'+x.t+'</span>'+esc(x.n)+'</li>'}
+  $('schTitle').innerHTML=T.w+'日程（星期'+W.charAt(T.d.getDay())+'）';
+  $('sch').innerHTML=h||'<li class="muted">沒有行程。到「設定」加入課表或才藝班。</li>';
+  a=lines(S.exam);list=[];for(i=0;i<a.length;i++){x=dated(a[i]);if(x){n=Math.round((Date.UTC(x.d.getFullYear(),x.d.getMonth(),x.d.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);if(n>=0)list.push({n:n,s:x.n,d:x.d})}}
+  list.sort(function(p,q){return p.n-q.n});
+  h='';for(i=0;i<list.length&&i<4;i++){x=list[i];h+='<li><span class="days">'+(x.n?x.n+' 天':'今天')+'</span>'+esc(x.s)+' <span class="muted">'+(x.d.getMonth()+1)+'/'+x.d.getDate()+'</span></li>'}
+  $('exam').innerHTML=h||'<li class="muted">到「設定」加入考試日期。</li>';
+  a=lines(S.alarm);h='';for(i=0;i<a.length;i++){x=timed(a[i]);h+='<li><span class="t">'+x.t+'</span>'+esc(x.n)+'</li>'}
+  $('alarms').innerHTML=h||'<li class="muted">沒有鬧鈴</li>';
+  wx();
+}
+
+/* 天氣：Open-Meteo，免金鑰 */
+function code(c){return c===0?'晴':c<=2?'晴時多雲':c===3?'陰':c<=48?'有霧':c<=57?'毛毛雨':c<=67?'有雨':c<=77?'下雪':c<=82?'陣雨':c<=86?'陣雪':'雷雨'}
+/* 依序嘗試：同網址的 weather.json、Open-Meteo https、Open-Meteo http */
+function load(step){
+  step=step||0;
+  if(step>2){wx(true);return}
+  var c=CITY[S.city],id=S.city,r=new XMLHttpRequest(),done=false,u;
+  function bad(){if(!done){done=true;load(step+1)}}
+  u=step===0?'weather.json?t='+Math.floor(Date.now()/6e5):(step===1?'https':'http')+'://api.open-meteo.com/v1/forecast?latitude='+c[1]+'&longitude='+c[2]+'&current_weather=true&hourly=apparent_temperature,precipitation_probability&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=3';
+  try{
+    r.open('GET',u,true);r.timeout=20000;
+    r.onload=function(){
+      var j,m;try{j=JSON.parse(r.responseText);if(step===0)j=j[id]}catch(e){}
+      if(r.status===200&&j&&j.daily&&j.current_weather){
+        done=true;m=/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(j.current_weather.time);
+        if(id!==S.city)return;
+        put('mpw',{at:m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-8,+m[5]):Date.now(),city:id,j:j});wx();
+      }else bad();
+    };
+    r.onerror=r.ontimeout=bad;r.send();
+  }catch(e){bad()}
+}
+function wx(fail){
+  var c=get('mpw'),T=target(),j,k,key=ymd(T.d),i,h,go=null,back=null,rain=0,hr,lo,hi,s,note,old;
+  $('wxTitle').innerHTML=CITY[S.city][0]+'　'+T.w+'天氣';
+  if(c&&c.city===S.city)j=c.j;
+  k=j?j.daily.time.indexOf(key):-1;
+  note=S.wear[T.d.getDay()]?'<b>'+esc(S.wear[T.d.getDay()])+'</b><br>':'';
+  if(k<0){$('wx').innerHTML=fail?'天氣讀不到。請檢查 Wi-Fi，稍後會自動重試。':'讀取中…';$('wear').innerHTML=note;$('wear').className=note?'':'hide';return}
+  lo=Math.round(j.daily.temperature_2m_min[k]);hi=Math.round(j.daily.temperature_2m_max[k]);
+  for(i=0;i<j.hourly.time.length;i++){if(j.hourly.time[i].substr(0,10)===key){hr=+j.hourly.time[i].substr(11,2);if(hr===7)go=j.hourly.apparent_temperature[i];if(hr===16)back=j.hourly.apparent_temperature[i];if(hr>=7&&hr<=17)rain=Math.max(rain,j.hourly.precipitation_probability[i]||0)}}
+  old=Date.now()-c.at>3*36e5;
+  h=T.i===0?'<div class="temp">'+Math.round(j.current_weather.temperature)+'°</div>':'';
+  h+='<div class="big">'+code(j.daily.weathercode[k])+'　'+lo+'° 到 '+hi+'°</div><div class="muted">上學時段降雨機率最高 '+rain+'%'+(old?'（資料較舊）':'')+'</div>';
+  $('wx').innerHTML=h;
+  if(go===null)go=lo;if(back===null)back=hi;
+  s=go<12?'發熱衣、毛衣加厚外套，圍巾也帶著':go<16?'長袖、毛衣加厚外套':go<20?'長袖加外套':go<24?'長袖，或短袖加薄外套':go<28?'短袖，帶件薄外套進教室':'短袖短褲，記得多喝水';
+  if(back-go>=6)s+='。下午比較熱，穿好脫的';
+  if(rain>=60)s+='。帶雨衣、備用襪子';else if(rain>=30)s+='。書包放把傘';
+  $('wear').innerHTML=note+s+'<div class="muted">早上七點體感約 '+Math.round(go)+'°</div>';$('wear').className='';
+}
+
+/* 鬧鈴聲 */
+var AC=window.AudioContext||window.webkitAudioContext,ac=null,beat=null,cur='';
+function unlock(){if(!AC)return;if(!ac)ac=new AC();if(ac.state!=='running'&&ac.resume)ac.resume();var o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.0001;o.connect(g);g.connect(ac.destination);o.start(0);o.stop(ac.currentTime+0.05);$('snd').className='hide'}
+function note(f,t){var o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.7,t+0.03);g.gain.linearRampToValueAtTime(0.0001,t+0.42);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.45)}
+function chime(){if(!ac)return;var t=ac.currentTime+0.05;note(659,t);note(784,t+0.25);note(1047,t+0.5)}
+function ring(n){quiet();cur=n;$('ringT').innerHTML=esc(n);$('ring').className='';stopRadio();chime();var c=0;beat=setInterval(function(){if(++c>60)quiet();else chime()},1600)}
+function quiet(){clearInterval(beat);$('ring').className='hide'}
+$('snd').onclick=function(){unlock();chime()};
+document.addEventListener('touchend',function(){if(ac&&ac.state!=='running')unlock()},false);
+$('ringStop').onclick=quiet;
+$('ringSn').onclick=function(){quiet();snooze={at:Date.now()+3e5,n:cur}};
+$('test').onclick=function(){unlock();chime()};
+
+/* 收音機 */
+var au=$('au'),on=-1,plain=false;
+function plainUrl(u){return u.indexOf('stream.pbs.gov.tw')>0?u.replace('https://stream.pbs.gov.tw','http://stream.pbs.gov.tw:1935'):u.replace('https:','http:')}
+function failed(){if(on<0)return;if(!plain){plain=true;au.src=plainUrl(RADIO[on][1]);au.load();au.play()}else $('rs').innerHTML='這台連不上，換一台試試'}
+function mark(){var b=$('stations').children,i;for(i=0;i<b.length;i++)b[i].className=i===on?'on':''}
+function stopRadio(){on=-1;au.pause();au.removeAttribute('src');au.load();mark();$('rs').innerHTML='已停止'}
+function play(i){on=i;plain=false;mark();$('rs').innerHTML='連線中…';au.src=RADIO[i][1];var p=au.play();if(p&&p['catch'])p['catch'](function(){})}
+au.addEventListener('playing',function(){if(on>=0)$('rs').innerHTML='正在播放 '+RADIO[on][0]});
+au.addEventListener('error',failed);
+$('stop').onclick=stopRadio;
+(function(){var i,b;for(i=0;i<RADIO.length;i++){b=document.createElement('button');b.appendChild(document.createTextNode(RADIO[i][0]));b.onclick=(function(n){return function(){play(n)}})(i);$('stations').appendChild(b)}})();
+
+function tab(y){
+  var m=/[?&]list=([\w-]+)/.exec(S.yt||'');
+  $('radio').className=y?'hide':'';$('yt').className=y?'':'hide';
+  $('tabR').className=y?'':'main';if($('tabY'))$('tabY').className=y?'main':'';
+  if(!y){$('yt').innerHTML='';return}
+  stopRadio();
+  $('yt').innerHTML=m?'<iframe src="https://www.youtube.com/embed/videoseries?list='+m[1]+'&amp;playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe><a class="muted" target="_blank" href="https://m.youtube.com/playlist?list='+m[1]+'">播不出來時，改用 Safari 開</a>':'<p>到「設定」貼上播放清單連結，就能在這裡播放。</p>';
+}
+$('tabR').onclick=function(){tab(false)};$('tabY').onclick=function(){tab(true)};
+if(/OS [5-9]_\d/.test(navigator.userAgent))$('tabY').className='hide',$('tabY').id='x';
+
+/* 腦筋急轉彎：每天換一題 */
+var d0=new Date(),q=Math.floor(Date.UTC(d0.getFullYear(),d0.getMonth(),d0.getDate())/864e5)%Q.length,qd=ymd(d0);
+function rd(){$('riddleQ').innerHTML=Q[q][0];$('riddleA').innerHTML=''}
+$('ans').onclick=function(){$('riddleA').innerHTML=Q[q][1]};
+$('nextQ').onclick=function(){q=(q+1)%Q.length;rd()};
+
+/* 設定 */
+(function(){var h='',i,k;for(i=0;i<CITY.length;i++)h+='<option value="'+i+'">'+CITY[i][0]+'</option>';$('fCity').innerHTML=h;h='';for(k=1;k<=7;k++){i=k%7;h+='<div class="wk"><label for="w'+i+'">星期'+W.charAt(i)+'</label><textarea id="w'+i+'" placeholder="08:00 國語"></textarea><input id="c'+i+'" aria-label="星期'+W.charAt(i)+'服裝" placeholder="服裝，例如 運動服"></div>'}$('week').innerHTML=h})();
+function show(s){$('set').className=s?'':'hide';$('app').className=s?'hide':'';window.scrollTo(0,0)}
+$('openSet').onclick=function(){var i;$('fCity').value=S.city;$('fLeave').value=S.leave;$('fAlarm').value=S.alarm;$('fExam').value=S.exam;$('fEvent').value=S.event;$('fYt').value=S.yt;for(i=0;i<7;i++){$('w'+i).value=S.week[i];$('c'+i).value=S.wear[i]}$('err').innerHTML='';show(true)};
+$('cancel').onclick=function(){show(false)};
+$('save').onclick=function(){
+  var bad=[],a,i,N={city:+$('fCity').value,leave:$('fLeave').value.replace(/：/g,':').replace(/\s/g,''),alarm:$('fAlarm').value,exam:$('fExam').value,event:$('fEvent').value,yt:$('fYt').value,week:[],wear:[]};
+  for(i=0;i<7;i++){N.week.push($('w'+i).value);N.wear.push($('c'+i).value)}
+  if(N.leave){if(tm(N.leave))N.leave=tm(N.leave);else bad.push('出門時間：'+N.leave)}
+  a=lines(N.alarm);for(i=0;i<a.length;i++)if(!timed(a[i]).t)bad.push('鬧鈴：'+a[i]);
+  a=lines(N.exam).concat(lines(N.event));for(i=0;i<a.length;i++)if(!dated(a[i]))bad.push('日期：'+a[i]);
+  if(N.yt&&!/[?&]list=[\w-]+/.test(N.yt))bad.push('播放清單連結裡要有 list=');
+  if(bad.length){$('err').innerHTML='這幾行看不懂，請照格式改：<br>'+esc(bad.join('\n')).replace(/\n/g,'<br>');return}
+  S=N;if(!put('mp',S)){$('err').innerHTML='這台裝置不讓網頁存資料。請關掉 Safari 的私密瀏覽再試。';return}
+  show(false);tab(false);draw();load();
+};
+
+rd();tab(false);tick();load();
+setInterval(tick,1000);
+setInterval(function(){load()},18e5);
+setInterval(function(){var d=new Date();if(ymd(d)!==qd){qd=ymd(d);fired={};q=(q+1)%Q.length;rd();load()}},6e4);
+})();
+</script>
+</body>
+</html>

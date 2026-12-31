@@ -1,0 +1,52 @@
+name: morning-panel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+    - cron: "47 20-23 * * *"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get weather
+        run: |
+          mkdir _site
+          cp index.html _site/
+          curl -sS --fail --retry 4 --retry-all-errors --max-time 60 -G "https://api.open-meteo.com/v1/forecast" \
+            -d "latitude=25.04,25.01,25.13,24.99,24.81,24.84,24.56,24.15,24.08,23.91,23.71,23.48,23.46,22.99,22.63,22.67,24.76,23.98,22.76,23.57,24.43,26.16" \
+            -d "longitude=121.56,121.46,121.74,121.30,120.97,121.01,120.82,120.67,120.54,120.68,120.54,120.45,120.29,120.21,120.30,120.49,121.75,121.60,121.14,119.58,118.32,119.95" \
+            -d "current_weather=true" \
+            -d "hourly=apparent_temperature,precipitation_probability" \
+            -d "daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max" \
+            -d "timezone=Asia/Taipei" -d "forecast_days=3" -o _site/weather.json
+          jq -e 'length == 22 and all(.[]; .daily and .current_weather)' _site/weather.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Keep the schedule alive
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 2592000 ]; then
+            date -u > .keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .keepalive
+            git commit -m "Keep weather schedule alive"
+            git push
+          fi
